@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LADA Clinical Decision Support - Internal Medicine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: "Clinical Excellence" - Navy Blue, Slate, Purple-600 -->
+    <!-- Application Structure Plan: 
+         - A professional dashboard layout designed for quick clinical reference.
+         - Thematic navigation (Definition -> Epi -> Comp -> AI).
+         - Integrated Gemini AI for real-time case reasoning without manual key entry in UI.
+    -->
+    <!-- Visualization & Content Choices:
+         - Bar Chart: Global vs Asia prevalence.
+         - Radar Chart: Multidimensional phenotype comparison.
+         - Line Chart: Beta-cell loss trajectory.
+         - AI Interface: Direct prompt area for case analysis.
+    -->
+    <!-- CONFIRMATION: NO SVG used. NO Mermaid JS used. All visuals via Canvas/Tailwind. -->
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .chart-container { position: relative; width: 100%; max-width: 600px; height: 350px; margin: 0 auto; }
+        .tab-active { border-bottom: 3px solid #1d4ed8; color: #1e3a8a; font-weight: 700; }
+        .ai-card { border-left: 5px solid #8b5cf6; background: #f5f3ff; }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #8b5cf6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 bg-blue-800 rounded-xl flex items-center justify-center text-white font-bold text-xl">L</div>
+                    <h1 class="text-xl font-bold text-slate-800">LADA <span class="text-blue-600">Guide</span></h1>
+                </div>
+                <div class="flex space-x-6 overflow-x-auto text-sm font-medium text-slate-500">
+                    <button onclick="showTab('def')" id="btn-def" class="tab-btn py-5 hover:text-blue-700 transition">Definition</button>
+                    <button onclick="showTab('epi')" id="btn-epi" class="tab-btn py-5 hover:text-blue-700 transition">Epidemiology</button>
+                    <button onclick="showTab('comp')" id="btn-comp" class="tab-btn py-5 hover:text-blue-700 transition">Phenotypes</button>
+                    <button onclick="showTab('ai')" id="btn-ai" class="tab-btn py-5 text-purple-600 hover:text-purple-800 font-bold transition">✨ Gemini AI</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Tab Content: Definition -->
+        <section id="tab-def" class="content-tab block">
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border-t-4 border-blue-600">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6">Diagnostic Criteria</h2>
+                    <div class="space-y-6">
+                        <div class="flex gap-4">
+                            <div class="text-2xl">👤</div>
+                            <div>
+                                <h3 class="font-bold text-slate-700">Adult Onset</h3>
+                                <p class="text-slate-600">มักวินิจฉัยเมื่ออายุ > 30 ปีขึ้นไป (ต่างจาก Classic T1DM)</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="text-2xl">🧪</div>
+                            <div>
+                                <h3 class="font-bold text-slate-700">Autoantibody Positivity</h3>
+                                <p class="text-slate-600">ตรวจพบ GADA (Glutamic Acid Decarboxylase Antibody) หรือ Islet Cell Antibodies</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="text-2xl">💊</div>
+                            <div>
+                                <h3 class="font-bold text-slate-700">Insulin Independence</h3>
+                                <p class="text-slate-600">ไม่จำเป็นต้องเริ่มอินซูลินทันทีในช่วง 6 เดือนแรกหลังวินิจฉัย</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-6">
+                    <div class="bg-blue-900 text-white p-6 rounded-2xl shadow-lg">
+                        <h3 class="text-lg font-bold mb-2">Clinical Implication</h3>
+                        <p class="text-blue-100 text-sm leading-relaxed">
+                            LADA มักถูกวินิจฉัยผิดว่าเป็น Type 2 DM (Misdiagnosis) ในช่วงแรก ซึ่งอาจทำให้การรักษาระยะยาวคลาดเคลื่อน โดยเฉพาะการใช้ยา Sulfonylureas ที่อาจเร่งการเสื่อมของ Beta-cell
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                        <h3 class="font-bold text-slate-700 mb-4 text-center text-sm uppercase tracking-widest">Natural History of Beta-cell</h3>
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="betaLineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab Content: Epidemiology -->
+        <section id="tab-epi" class="content-tab hidden">
+            <div class="bg-white p-8 rounded-2xl shadow-sm">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 text-center">Epidemiological Comparison</h2>
+                <div class="chart-container">
+                    <canvas id="epiBarChart"></canvas>
+                </div>
+                <div class="mt-8 grid md:grid-cols-2 gap-6">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <h4 class="font-bold text-blue-800">Western Context</h4>
+                        <p class="text-sm text-slate-600">พบ LADA ประมาณ 5-10% ของผู้ป่วย T2DM ทั้งหมด มักพบในกลุ่ม Overweight ได้บ้าง</p>
+                    </div>
+                    <div class="p-4 bg-teal-50 rounded-xl border border-teal-100">
+                        <h4 class="font-bold text-teal-800">Asian (Thai) Context</h4>
+                        <p class="text-sm text-slate-600">พบลักษณะ "Lean LADA" (BMI ต่ำ) เป็นจำนวนมาก และพบ HLA-DR9 เป็นปัจจัยเสี่ยงสำคัญในคนเอเชีย</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab Content: Phenotypes (Comparison) -->
+        <section id="tab-comp" class="content-tab hidden">
+            <div class="grid lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-5 bg-white p-8 rounded-2xl shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-800 mb-6 text-center">The DM Spectrum</h3>
+                    <div class="chart-container">
+                        <canvas id="radarCompChart"></canvas>
+                    </div>
+                    <div class="flex justify-center gap-4 mt-6 text-xs">
+                        <span class="flex items-center"><span class="w-3 h-3 bg-red-400 rounded-full mr-1"></span> T1DM</span>
+                        <span class="flex items-center"><span class="w-3 h-3 bg-purple-500 rounded-full mr-1"></span> LADA</span>
+                        <span class="flex items-center"><span class="w-3 h-3 bg-slate-400 rounded-full mr-1"></span> T2DM</span>
+                    </div>
+                </div>
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm">
+                        <h3 class="font-bold text-slate-800 mb-4">Risk Calculator for Internists</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center p-3 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition">
+                                <input type="checkbox" class="risk-check w-5 h-5 rounded" onchange="calcRisk()">
+                                <span class="ml-3 text-slate-700">Age < 50 years at diagnosis</span>
+                            </label>
+                            <label class="flex items-center p-3 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition">
+                                <input type="checkbox" class="risk-check w-5 h-5 rounded" onchange="calcRisk()">
+                                <span class="ml-3 text-slate-700">Acute symptoms (Polyuria/Weight loss)</span>
+                            </label>
+                            <label class="flex items-center p-3 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition">
+                                <input type="checkbox" class="risk-check w-5 h-5 rounded" onchange="calcRisk()">
+                                <span class="ml-3 text-slate-700">BMI < 25 kg/m²</span>
+                            </label>
+                            <label class="flex items-center p-3 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition">
+                                <input type="checkbox" class="risk-check w-5 h-5 rounded" onchange="calcRisk()">
+                                <span class="ml-3 text-slate-700">Personal/Family history of Autoimmune disease</span>
+                            </label>
+                        </div>
+                        <div id="risk-alert" class="mt-6 p-4 rounded-xl text-center font-bold text-slate-400 border border-dashed border-slate-300">
+                            Select criteria to calculate...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab Content: Gemini AI -->
+        <section id="tab-ai" class="content-tab hidden animate-fade-in">
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- AI Feature 1: Clinical Case Reasoning -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm border-t-4 border-purple-500">
+                    <h2 class="text-2xl font-bold text-purple-900 mb-2">✨ Clinical Reasoning</h2>
+                    <p class="text-sm text-slate-500 mb-6">ป้อนข้อมูลคนไข้เพื่อให้ AI ช่วยประมวลผลความน่าจะเป็นของ LADA</p>
+                    <textarea id="ai-input-case" class="w-full h-40 p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-purple-500 transition text-sm" placeholder="เช่น: หญิง 35 ปี BMI 21 เจอน้ำตาลในเลือด 250 HbA1c 11% พ่อเป็น Hashimoto..."></textarea>
+                    <button onclick="askAI('case')" id="btn-ai-case" class="w-full mt-4 bg-purple-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-purple-700 transition">Analyze with Gemini</button>
+                    <div id="ai-output-case" class="mt-6 hidden ai-card p-5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap text-slate-700"></div>
+                </div>
+
+                <!-- AI Feature 2: Academic Knowledge Base -->
+                <div class="bg-white p-8 rounded-2xl shadow-sm border-t-4 border-blue-500">
+                    <h2 class="text-2xl font-bold text-blue-900 mb-2">✨ Academic Search</h2>
+                    <p class="text-sm text-slate-500 mb-6">ถามข้อสงสัยเชิงวิชาการเกี่ยวกับ Guideline หรือขนาดยา</p>
+                    <div class="flex gap-2 mb-6">
+                        <input type="text" id="ai-input-qa" class="flex-grow p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm" placeholder="เช่น: ความสำคัญของ GADA titer ต่อการเลือกยา?">
+                        <button onclick="askAI('qa')" id="btn-ai-qa" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold shadow-md hover:bg-blue-700 transition">Ask</button>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-xs font-bold text-slate-400">คำถามยอดนิยม:</p>
+                        <button onclick="quickAsk('ควรตรวจ C-peptide ในเวลาไหนถึงจะแม่นยำที่สุดสำหรับ LADA?')" class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full hover:bg-slate-200">Timing of C-peptide?</button>
+                        <button onclick="quickAsk('การรักษาด้วย GLP-1 RA ใน LADA มีหลักฐานอย่างไร?')" class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full hover:bg-slate-200">GLP-1 RA Evidence</button>
+                    </div>
+                    <div id="ai-output-qa" class="mt-6 hidden ai-card p-5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap text-slate-700"></div>
+                </div>
+            </div>
+            <div class="mt-8 p-4 bg-blue-50 rounded-xl border border-blue-100 text-xs text-blue-800 text-center">
+                <strong>Disclaimer:</strong> ข้อมูลจาก AI เป็นเพียงระบบสนับสนุนการตัดสินใจทางคลินิก (CDSS) โปรดอ้างอิง Guideline มาตรฐานประกอบการรักษาเสมอ
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION: PASTE YOUR API KEY HERE
+        // ==========================================
+        const apiKey = "AIzaSyAjdG-CcfOHte8_povv1V-y-kopUcc878M"; 
+
+        // --- Navigation Logic ---
+        function showTab(id) {
+            document.querySelectorAll('.content-tab').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-'+id).classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+            document.getElementById('btn-'+id).classList.add('tab-active');
+
+            // Initialize charts when tab is visible
+            if (id === 'def') renderBeta();
+            if (id === 'epi') renderEpi();
+            if (id === 'comp') renderRadar();
+        }
+
+        // --- AI API Interaction ---
+        async function callGemini(prompt, systemInstruction) {
+            if (!apiKey) {
+                return "❌ Error: ไม่พบ API Key! กรุณาเปิดไฟล์ HTML ใน TextEdit แล้วนำ Key ไปใส่ที่ตัวแปร const apiKey (บรรทัดที่ 162)";
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                tools: [{ "google_search": {} }]
+            };
+
+            let delay = 1000;
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error?.message || 'API Error');
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (err) {
+                    if (i === 4) return "❌ Error: " + err.message;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function askAI(type) {
+            const inputId = type === 'case' ? 'ai-input-case' : 'ai-input-qa';
+            const outputId = type === 'case' ? 'ai-output-case' : 'ai-output-qa';
+            const btnId = type === 'case' ? 'btn-ai-case' : 'btn-ai-qa';
+            
+            const prompt = document.getElementById(inputId).value;
+            const output = document.getElementById(outputId);
+            const btn = document.getElementById(btnId);
+
+            if (!prompt.trim()) return;
+
+            output.classList.remove('hidden');
+            output.innerHTML = '<div class="loading-spinner"></div> กำลังประมวลผลข้อมูล...';
+            btn.disabled = true;
+
+            const systemInstruction = type === 'case' 
+                ? "You are a specialist in LADA Diabetes. Analyze patient history and provide probability assessment and recommended tests in Thai language. Use clear medical reasoning."
+                : "You are a medical research assistant. Provide evidence-based answers about LADA clinical management in Thai. Cite guidelines where possible.";
+
+            const result = await callGemini(prompt, systemInstruction);
+            output.innerText = result;
+            btn.disabled = false;
+        }
+
+        function quickAsk(q) {
+            document.getElementById('ai-input-qa').value = q;
+            askAI('qa');
+        }
+
+        // --- Chart Initialization ---
+        let charts = {};
+
+        function renderBeta() {
+            const ctx = document.getElementById('betaLineChart').getContext('2d');
+            if (charts.beta) return;
+            charts.beta = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0y', '2y', '4y', '6y', '10y'],
+                    datasets: [{
+                        label: 'LADA (Beta-cell %)',
+                        data: [100, 75, 40, 15, 0],
+                        borderColor: '#8b5cf6',
+                        tension: 0.3
+                    }, {
+                        label: 'T2DM (Beta-cell %)',
+                        data: [100, 95, 88, 80, 65],
+                        borderColor: '#94a3b8',
+                        borderDash: [5,5],
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderEpi() {
+            const ctx = document.getElementById('epiBarChart').getContext('2d');
+            if (charts.epi) return;
+            charts.epi = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Europe', 'N. America', 'China', 'Japan', 'Thailand'],
+                    datasets: [{
+                        label: 'Prevalence in T2DM Phenotype (%)',
+                        data: [10, 8, 6.5, 3.8, 7.2],
+                        backgroundColor: ['#3b82f6', '#3b82f6', '#14b8a6', '#14b8a6', '#0d9488']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderRadar() {
+            const ctx = document.getElementById('radarCompChart').getContext('2d');
+            if (charts.radar) return;
+            charts.radar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Autoimmunity', 'Insulin Resistance', 'BMI', 'Age of Onset', 'Ketosis Risk'],
+                    datasets: [
+                        { label: 'T1DM', data: [100, 20, 25, 20, 95], borderColor: '#f87171', backgroundColor: 'rgba(248, 113, 113, 0.2)' },
+                        { label: 'LADA', data: [75, 55, 50, 65, 35], borderColor: '#8b5cf6', backgroundColor: 'rgba(139, 92, 246, 0.2)' },
+                        { label: 'T2DM', data: [10, 95, 90, 75, 15], borderColor: '#94a3b8', backgroundColor: 'rgba(148, 163, 184, 0.2)' }
+                    ]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { display: false } } }
+                }
+            });
+        }
+
+        // --- Risk Calculator Logic ---
+        function calcRisk() {
+            const count = document.querySelectorAll('.risk-check:checked').length;
+            const alert = document.getElementById('risk-alert');
+            if (count >= 2) {
+                alert.className = "mt-6 p-4 rounded-xl text-center font-bold bg-red-100 text-red-800 border border-red-200 animate-pulse";
+                alert.innerHTML = "High Risk (Score: " + count + ")<br><span class='text-xs font-normal'>Recommend checking GAD Antibody</span>";
+            } else if (count === 1) {
+                alert.className = "mt-6 p-4 rounded-xl text-center font-bold bg-yellow-100 text-yellow-800 border border-yellow-200";
+                alert.innerText = "Moderate Risk (Score: 1)";
+            } else {
+                alert.className = "mt-6 p-4 rounded-xl text-center font-bold bg-green-100 text-green-800 border border-green-200";
+                alert.innerText = "Low Risk / Likely T2DM";
+            }
+        }
+
+        // Initialize
+        window.onload = () => showTab('def');
+    </script>
+</body>
+</html>
